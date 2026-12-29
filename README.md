@@ -1,6 +1,8 @@
 # Bahez MP3 Downloader
 
-Standalone Telegram MP3 bot. Send it a public music or video URL, or use `/mp3 <link>`.
+Standalone Telegram MP3 bot. Send it a public media URL, use `/mp3 <link>`, or upload an audio/video file to convert it to MP3.
+
+Some YouTube links may require sign-in and cannot be fetched by the Railway worker. The bot does not use account cookies; upload a file you are authorized to use instead.
 
 ## Railway setup
 
