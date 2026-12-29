@@ -9,7 +9,6 @@ from pathlib import Path
 
 import yt_dlp
 from telegram import Update
-from telegram.constants import ChatAction
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes, MessageHandler, filters
 
 
@@ -102,7 +101,6 @@ async def handle_mp3(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await message.reply_text("Downloading and converting to MP3… ⏳")
     try:
-        await context.bot.send_chat_action(chat_id=message.chat_id, action=ChatAction.UPLOAD_AUDIO)
         audio_path = await asyncio.to_thread(download_mp3, url)
         if audio_path.stat().st_size > MAX_TELEGRAM_SIZE:
             await message.reply_text("This MP3 is too large for Telegram to send.")
