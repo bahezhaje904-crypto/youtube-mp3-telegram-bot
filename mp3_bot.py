@@ -3,6 +3,17 @@
 import asyncio
 import logging
 import os
+
+cookies = os.getenv("COOKIES_TXT", "")
+
+if cookies.strip():
+    with open("/tmp/cookies.txt", "w", encoding="utf-8") as f:
+        f.write(cookies)
+
+    COOKIE_FILE = "/tmp/cookies.txt"
+else:
+    COOKIE_FILE = None
+    
 import re
 import subprocess
 import uuid
