@@ -63,8 +63,8 @@ WELCOME_TEXT = """🎵 Welcome to Bahez MP3 Downloader!
 👋 Hello! I'm your personal music downloader bot.
 
 📥 HOW TO USE:
-Simply send me a public music or video link.
-I'll download it, convert it into MP3, and send the audio directly back to you.
+Send a public link, or upload an audio/video file you are authorized to use.
+I'll convert it to MP3 and send the audio directly back to you.
 
 ⚡ Fast • Easy • High Quality
 
@@ -257,6 +257,12 @@ async def handle_mp3(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "⚠️ YouTube blocked this server request and requires sign-in.\n\n"
                 "I can’t use account cookies here. Upload an audio/video file directly, "
                 "or try a link that doesn’t require sign-in."
+            )
+        elif "requested format is not available" in detail:
+            reply = (
+                "YouTube did not provide a downloadable audio format to this server for that link. "
+                "A public video can still be unavailable to automated downloads. "
+                "Upload an audio/video file directly, or try another accessible link."
             )
         else:
             reply = (
