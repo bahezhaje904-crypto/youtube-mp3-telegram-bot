@@ -1,4 +1,3 @@
-
 """Standalone Telegram MP3 downloader entry point."""
 
 import asyncio
@@ -118,6 +117,8 @@ def download_mp3(url):
         "no_warnings": True,
         "retries": 3,
         "socket_timeout": 30,
+        # If you have a cookies.txt file for yt-dlp, you can specify it here:
+        # "cookiefile": "path/to/your/cookies.txt",
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",
@@ -249,24 +250,30 @@ async def handle_mp3(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         detail = str(error).lower()
 
+        # More informative error messages for common issues
         if (
             "sign in to confirm" in detail
             or "not a bot" in detail
+            or "login required" in detail
         ):
             reply = (
-                "⚠️ YouTube blocked this server request and requires sign-in.\n\n"
-                "I can’t use account cookies here. Upload an audio/video file directly, "
-                "or try a link that doesn’t require sign-in."
+                "⚠️ This content may be restricted (age-gated, private, or requires login). "
+                "I cannot bypass these restrictions.\n\n"
+                "Please try a different public link, or upload your audio/video file directly."
             )
         elif "requested format is not available" in detail:
             reply = (
-                "YouTube did not provide a downloadable audio format to this server for that link. "
-                "A public video can still be unavailable to automated downloads. "
-                "Upload an audio/video file directly, or try another accessible link."
+                "YouTube did not provide a downloadable audio format for this link. "
+                "This can happen with certain videos or live streams. "
+                "Please try another accessible link or upload your file directly."
             )
+        elif "is already being processed" in detail:
+             reply = (
+                 "This video is currently being processed. Please try again in a moment."
+             )
         else:
             reply = (
-                "❌ I couldn't download this link.\n\n"
+                "❌ I encountered an error trying to download this link. It might be unavailable, private, or restricted.\n\n"
                 "Please try another public link."
             )
 
