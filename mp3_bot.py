@@ -44,20 +44,6 @@ if not TOKEN:
         "Missing TOKEN environment variable. Add TOKEN in Railway Variables."
     )
 
-# Read Railway cookies variable
-cookies = os.getenv("COOKIES_TXT", "")
-COOKIE_FILE = None
-
-if cookies.strip():
-    COOKIE_FILE = "/tmp/cookies.txt"
-
-    with open(COOKIE_FILE, "w", encoding="utf-8") as f:
-        f.write(cookies.strip() + "\n")
-
-    logger.info("YouTube cookies loaded successfully.")
-else:
-    logger.warning("COOKIES_TXT is not configured. Downloads will run without cookies.")
-
 # --------------------------------------------------
 # DOWNLOAD SETTINGS
 # --------------------------------------------------
@@ -140,10 +126,6 @@ def download_mp3(url):
             }
         ],
     }
-
-    # IMPORTANT: Connect Railway cookies to yt-dlp
-    if COOKIE_FILE:
-        options["cookiefile"] = COOKIE_FILE
 
     with yt_dlp.YoutubeDL(options) as downloader:
         info = downloader.extract_info(url, download=True)
@@ -270,12 +252,11 @@ async def handle_mp3(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if (
             "sign in to confirm" in detail
             or "not a bot" in detail
-            or "cookies" in detail
         ):
             reply = (
-                "⚠️ YouTube requires valid cookies or additional verification.\n\n"
-                "Please check your Railway COOKIES_TXT variable "
-                "and make sure your cookies are valid."
+                "⚠️ YouTube blocked this server request and requires sign-in.\n\n"
+                "I can’t use account cookies here. Upload an audio/video file directly, "
+                "or try a link that doesn’t require sign-in."
             )
         else:
             reply = (
