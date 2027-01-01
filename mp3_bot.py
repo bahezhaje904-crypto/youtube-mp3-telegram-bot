@@ -103,7 +103,9 @@ def extract_url(text):
 
 # --------------------------------------------------
 # DOWNLOAD MP3
-# ------------------def is_youtube_url(url):
+# --------------------------------------------------
+
+def is_youtube_url(url):
     host = (urlparse(url).hostname or "").lower().rstrip(".")
     return any(
         host == domain or host.endswith("." + domain)
@@ -181,12 +183,6 @@ def download_mp3(url):
                 raise
 
     raise RuntimeError("YouTube audio download failed after all format retries")
-
-
-
-        )
-
-    return mp3_path
 
 
 # --------------------------------------------------
