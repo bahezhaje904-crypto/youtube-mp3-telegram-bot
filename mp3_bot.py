@@ -7,6 +7,7 @@ import re
 import subprocess
 import uuid
 from pathlib import Path
+from urllib.parse import urlparse
 
 import yt_dlp
 from telegram import Update
@@ -102,23 +103,24 @@ def extract_url(text):
 
 # --------------------------------------------------
 # DOWNLOAD MP3
-# --------------------------------------------------
-
-def download_mp3(url):
-    output_template = str(
-        DOWNLOAD_DIR / f"{uuid.uuid4().hex}.%(ext)s"
+# ------------------def is_youtube_url(url):
+    host = (urlparse(url).hostname or "").lower().rstrip(".")
+    return any(
+        host == domain or host.endswith("." + domain)
+        for domain in ("youtube.com", "youtube-nocookie.com", "youtu.be")
     )
 
-    options = {
-        "outtmpl": output_template,
+
+def download_mp3(url):
+    request_id = uuid.uuid4().hex
+    base_options = {
         "format": "bestaudio/best",
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
         "retries": 3,
+        "fragment_retries": 3,
         "socket_timeout": 30,
-        # If you have a cookies.txt file for yt-dlp, you can specify it here:
-        # "cookiefile": "path/to/your/cookies.txt",
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",
@@ -128,15 +130,60 @@ def download_mp3(url):
         ],
     }
 
-    with yt_dlp.YoutubeDL(options) as downloader:
-        info = downloader.extract_info(url, download=True)
+    attempts = [base_options]
+    if is_youtube_url(url):
+        # YouTube may omit the default audio format or reject its signed URL.
+        # Retry with a compatible format and fresh player responses.
+        m4a_audio = base_options.copy()
+        m4a_audio["format"] = "bestaudio[ext=m4a]/bestaudio/best"
+        attempts.append(m4a_audio)
 
-        source_path = Path(downloader.prepare_filename(info))
-        mp3_path = source_path.with_suffix(".mp3")
+        ios_audio = base_options.copy()
+        ios_audio["extractor_args"] = {"youtube": {"player_client": ["ios"]}}
+        attempts.append(ios_audio)
 
-    if not mp3_path.is_file():
-        raise FileNotFoundError(
-            "yt-dlp finished without creating an MP3 file"
+        android_audio = base_options.copy()
+        android_audio["extractor_args"] = {
+            "youtube": {"player_client": ["android_vr"]}
+        }
+        attempts.append(android_audio)
+
+    for attempt_index, base in enumerate(attempts):
+        options = {
+            **base,
+            "outtmpl": str(
+                DOWNLOAD_DIR / f"{request_id}_{attempt_index}.%(ext)s"
+            ),
+        }
+        try:
+            with yt_dlp.YoutubeDL(options) as downloader:
+                info = downloader.extract_info(url, download=True)
+                source_path = Path(downloader.prepare_filename(info))
+                mp3_path = source_path.with_suffix(".mp3")
+
+            if not mp3_path.is_file():
+                raise FileNotFoundError(
+                    "yt-dlp finished without creating an MP3 file"
+                )
+            return mp3_path
+        except yt_dlp.utils.DownloadError as error:
+            retryable = any(
+                phrase in str(error).lower()
+                for phrase in (
+                    "403",
+                    "requested format is not available",
+                    "unable to download video data",
+                    "sign in to confirm",
+                    "not a bot",
+                )
+            )
+            if not is_youtube_url(url) or not retryable or attempt_index == len(attempts) - 1:
+                raise
+
+    raise RuntimeError("YouTube audio download failed after all format retries")
+
+
+
         )
 
     return mp3_path
